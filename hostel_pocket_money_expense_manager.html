@@ -1,0 +1,1900 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#4f46e5" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="HostelBudget" />
+  <title>HostelPocket — Personal Budget &amp; Expense App</title>
+
+  <!-- Inline SVG App Icon & Dynamic PWA Manifest injected via JS -->
+  <link id="appleTouchIcon" rel="apple-touch-icon" href="" />
+  <link id="pwaManifestLink" rel="manifest" href="" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      background: linear-gradient(180deg, #eef2ff 0%, #f8fafc 38%, #f1f5f9 100%);
+    }
+
+    /* Clean gradient utilities */
+    .hero-gradient {
+      background: linear-gradient(135deg, #312e81 0%, #4f46e5 48%, #0d9488 100%);
+    }
+    .card-gradient-soft {
+      background: linear-gradient(135deg, rgba(79, 70, 229, 0.06) 0%, rgba(13, 148, 136, 0.06) 100%);
+    }
+    .btn-primary-gradient {
+      background: linear-gradient(135deg, #4f46e5 0%, #0d9488 100%);
+    }
+    .btn-primary-gradient:hover {
+      background: linear-gradient(135deg, #4338ca 0%, #0f766e 100%);
+    }
+
+    /* Hide number spinners */
+    input[type='number']::-webkit-inner-spin-button,
+    input[type='number']::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type='number'] {
+      -moz-appearance: textfield;
+    }
+
+    /* Safe bottom padding for mobile nav bar */
+    .pb-safe-nav {
+      padding-bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px));
+    }
+    .bottom-nav-safe {
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+  </style>
+</head>
+<body class="text-slate-900 min-h-screen antialiased pb-safe-nav">
+
+  <!-- Top App Bar -->
+  <header class="sticky top-0 z-30 backdrop-blur-md bg-white/85 border-b border-indigo-100/80 shadow-xs">
+    <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl hero-gradient flex items-center justify-center text-white font-extrabold text-sm shadow-sm shrink-0">
+          ₹
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight truncate">HostelPocket</h1>
+          <p id="headerSubtitle" class="text-[11px] text-slate-500 truncate">Student Expense &amp; Reserve Manager</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <!-- Subtle Auto-Save Pill -->
+        <span id="saveToast" class="text-[11px] font-semibold text-teal-700 bg-teal-50 border border-teal-200 px-2.5 py-1 rounded-full opacity-0 transition-opacity duration-300">
+          Saved
+        </span>
+
+        <!-- Install PWA Button (shown when browser triggers beforeinstallprompt) -->
+        <button
+          type="button"
+          id="installPwaBtn"
+          class="hidden px-3 py-1.5 rounded-xl text-xs font-bold text-white btn-primary-gradient shadow-xs transition-all"
+        >
+          Install App
+        </button>
+
+        <!-- Quick Profile Pill -->
+        <button
+          type="button"
+          data-nav="profile"
+          class="nav-trigger flex items-center gap-1.5 pl-2 pr-3 py-1.5 rounded-full bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border border-indigo-200/80 transition-colors"
+          title="Edit Profile & Budget Limits"
+        >
+          <span id="headerAvatarInitials" class="w-6 h-6 rounded-full bg-indigo-600 text-white text-[11px] font-bold flex items-center justify-center">
+            ST
+          </span>
+          <span id="headerUserName" class="text-xs font-bold max-w-[85px] sm:max-w-[130px] truncate">Student</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Area -->
+  <main class="max-w-4xl mx-auto px-3 sm:px-4 pt-4 space-y-4">
+
+    <!-- =================================================================== -->
+    <!-- TAB 1: DASHBOARD / OVERVIEW                                         -->
+    <!-- =================================================================== -->
+    <section id="view-dashboard" class="app-view space-y-4">
+
+      <!-- Gradient Hero Card -->
+      <div class="hero-gradient rounded-3xl p-5 sm:p-6 text-white shadow-lg shadow-indigo-900/15 relative overflow-hidden">
+        <!-- Decorative translucent orbs -->
+        <div class="absolute -right-10 -top-10 w-40 h-40 rounded-full bg-white/10 pointer-events-none"></div>
+        <div class="absolute -left-8 -bottom-12 w-32 h-32 rounded-full bg-teal-300/10 pointer-events-none"></div>
+
+        <div class="relative z-10 space-y-4">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <p id="heroGreeting" class="text-xs sm:text-sm font-medium text-indigo-100">Welcome back, Student</p>
+              <p id="heroHostelTag" class="text-[11px] text-indigo-200/90 mt-0.5">Hostel Resident &bull; Monthly Allowance Plan</p>
+            </div>
+            <button
+              type="button"
+              data-nav="profile"
+              class="nav-trigger px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/15 hover:bg-white/25 backdrop-blur-xs border border-white/20 text-white transition-colors"
+            >
+              Edit Limits
+            </button>
+          </div>
+
+          <!-- Primary Balance & Pocket Money Row -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1 items-end">
+            <div>
+              <p class="text-[11px] uppercase tracking-wider font-semibold text-indigo-200">Remaining Account Balance</p>
+              <div class="flex items-baseline gap-2.5 mt-1">
+                <span id="heroRemainingBalance" class="text-3xl sm:text-4xl font-extrabold tracking-tight">₹1,500</span>
+                <span id="heroSpendableTag" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-white/20 text-white">
+                  ₹735 safe to spend
+                </span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 bg-slate-950/25 backdrop-blur-xs rounded-2xl p-3 border border-white/15">
+              <div>
+                <p class="text-[10px] uppercase text-indigo-200 font-semibold">Pocket Money</p>
+                <p id="heroPocketMoney" class="text-sm sm:text-base font-extrabold mt-0.5">₹1,500</p>
+              </div>
+              <div>
+                <p class="text-[10px] uppercase text-indigo-200 font-semibold">Total Spent</p>
+                <p id="heroTotalSpent" class="text-sm sm:text-base font-extrabold text-amber-300 mt-0.5">₹0</p>
+              </div>
+              <div>
+                <p class="text-[10px] uppercase text-indigo-200 font-semibold">Reserve Goal</p>
+                <p id="heroReserveGoal" class="text-sm sm:text-base font-extrabold text-teal-200 mt-0.5">₹765</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Safety Guard Pills -->
+          <div class="flex flex-wrap items-center gap-2 pt-1">
+            <span id="heroBankFloorBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-400/20 text-emerald-100 border border-emerald-300/30">
+              ● ₹500 Bank Minimum: SAFE
+            </span>
+            <span id="heroFullReserveBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-teal-400/20 text-teal-100 border border-teal-300/30">
+              ● ₹765 Protected Reserve: SAFE
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Action Buttons -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+        <button type="button" data-nav="snacks" class="nav-trigger bg-white hover:bg-indigo-50/60 border border-slate-200/90 rounded-2xl p-3 text-left shadow-xs transition-all group">
+          <span class="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center text-base mb-2 group-hover:scale-105 transition-transform">☕</span>
+          <p class="text-xs font-bold text-slate-900">Log Tea / Snack</p>
+          <p class="text-[11px] text-slate-500 mt-0.5">Daily vs. weekly cap</p>
+        </button>
+
+        <button type="button" data-nav="essentials" class="nav-trigger bg-white hover:bg-indigo-50/60 border border-slate-200/90 rounded-2xl p-3 text-left shadow-xs transition-all group">
+          <span class="w-8 h-8 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center text-base mb-2 group-hover:scale-105 transition-transform">🖨️</span>
+          <p class="text-xs font-bold text-slate-900">Add Printout</p>
+          <p class="text-[11px] text-slate-500 mt-0.5">Lab files &amp; notes</p>
+        </button>
+
+        <button type="button" data-nav="essentials" class="nav-trigger bg-white hover:bg-indigo-50/60 border border-slate-200/90 rounded-2xl p-3 text-left shadow-xs transition-all group">
+          <span class="w-8 h-8 rounded-xl bg-teal-100 text-teal-700 flex items-center justify-center text-base mb-2 group-hover:scale-105 transition-transform">🚌</span>
+          <p class="text-xs font-bold text-slate-900">Fixed Essentials</p>
+          <p class="text-[11px] text-slate-500 mt-0.5">Haircut &amp; home trip</p>
+        </button>
+
+        <button type="button" data-nav="reserves" class="nav-trigger bg-white hover:bg-indigo-50/60 border border-slate-200/90 rounded-2xl p-3 text-left shadow-xs transition-all group">
+          <span class="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-base mb-2 group-hover:scale-105 transition-transform">🛡️</span>
+          <p class="text-xs font-bold text-slate-900">Savings &amp; Backup</p>
+          <p class="text-[11px] text-slate-500 mt-0.5">Export JSON / CSV</p>
+        </button>
+      </div>
+
+      <!-- Category Breakdown Cards -->
+      <div class="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200/90 shadow-xs space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-sm sm:text-base font-extrabold text-slate-900">Monthly Expense Categories</h2>
+            <p class="text-xs text-slate-500">Live progress against your customized monthly limits</p>
+          </div>
+          <span id="dashExpenseRatio" class="text-xs font-bold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100">
+            ₹0 / ₹735
+          </span>
+        </div>
+
+        <div class="space-y-3.5">
+          <!-- Category 1: Evening Tea & Snacks -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-bold text-slate-800">☕ Evening Tea &amp; Snacks</span>
+              <span id="catSnacksText" class="font-semibold text-slate-600">₹0 / ₹440</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+              <div id="catSnacksBar" class="h-full bg-gradient-to-r from-amber-500 to-orange-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <!-- Category 2: Printouts & Lab Files -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-bold text-slate-800">🖨️ Printouts, Lab Files &amp; Stationery</span>
+              <span id="catPrintText" class="font-semibold text-slate-600">₹0 / ₹150</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+              <div id="catPrintBar" class="h-full bg-gradient-to-r from-indigo-500 to-violet-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <!-- Category 3: Haircut & Grooming -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-bold text-slate-800">💇‍♂️ Haircut &amp; Grooming (Fixed)</span>
+              <span id="catHaircutText" class="font-semibold text-slate-600">₹0 / ₹80</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+              <div id="catHaircutBar" class="h-full bg-gradient-to-r from-sky-500 to-blue-600 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <!-- Category 4: Travel to Hometown -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-bold text-slate-800">🚆 Travel to Hometown (Fixed)</span>
+              <span id="catTravelText" class="font-semibold text-slate-600">₹0 / ₹65</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+              <div id="catTravelBar" class="h-full bg-gradient-to-r from-teal-500 to-emerald-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3-Layer Reserve Allocation Visual -->
+      <div class="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200/90 shadow-xs space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-extrabold text-slate-900">Your ₹1,500 Pocket Money Split</h3>
+            <p class="text-xs text-slate-500">Protected reserves vs. active monthly expenses</p>
+          </div>
+          <span id="dashUnallocatedNote" class="text-xs font-semibold text-teal-700 bg-teal-50 px-2.5 py-1 rounded-full border border-teal-200">
+            51% Protected
+          </span>
+        </div>
+
+        <div class="w-full h-3.5 bg-slate-100 rounded-full overflow-hidden flex border border-slate-200">
+          <div id="splitBarMin" class="bg-indigo-900 h-full transition-all duration-300" style="width: 33.3%" title="Bank Minimum"></div>
+          <div id="splitBarEmergency" class="bg-indigo-500 h-full transition-all duration-300" style="width: 11%" title="Emergency Fund"></div>
+          <div id="splitBarExam" class="bg-teal-500 h-full transition-all duration-300" style="width: 6.7%" title="Exam Cash Buffer"></div>
+          <div id="splitBarExpenses" class="bg-amber-400 h-full transition-all duration-300" style="width: 49%" title="Monthly Expenses"></div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] pt-1">
+          <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200/70">
+            <span class="inline-block w-2 h-2 rounded-full bg-indigo-900 mr-1"></span>
+            <span class="text-slate-500">Bank Min</span>
+            <p id="legendBankMin" class="font-extrabold text-slate-900 text-xs mt-0.5">₹500</p>
+          </div>
+          <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200/70">
+            <span class="inline-block w-2 h-2 rounded-full bg-indigo-500 mr-1"></span>
+            <span class="text-slate-500">Emergency</span>
+            <p id="legendEmergency" class="font-extrabold text-indigo-700 text-xs mt-0.5">₹165</p>
+          </div>
+          <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200/70">
+            <span class="inline-block w-2 h-2 rounded-full bg-teal-500 mr-1"></span>
+            <span class="text-slate-500">Exam Cash</span>
+            <p id="legendExam" class="font-extrabold text-teal-700 text-xs mt-0.5">₹100</p>
+          </div>
+          <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200/70">
+            <span class="inline-block w-2 h-2 rounded-full bg-amber-400 mr-1"></span>
+            <span class="text-slate-500">Expense Cap</span>
+            <p id="legendExpenses" class="font-extrabold text-amber-700 text-xs mt-0.5">₹735</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 2: DAILY TEA & SNACKS TRACKER                                   -->
+    <!-- =================================================================== -->
+    <section id="view-snacks" class="app-view hidden space-y-3.5">
+      <div class="bg-white rounded-3xl p-4 border border-slate-200/90 shadow-xs space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-extrabold text-slate-900">Daily Evening Tea &amp; Snacks</h2>
+            <p id="snackCapSubtitle" class="text-xs text-slate-500">Weekly limit: ₹110 &bull; Monthly limit: ₹440</p>
+          </div>
+          <button
+            type="button"
+            id="clearWeekBtn"
+            class="px-3 py-1.5 rounded-xl text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition-colors"
+          >
+            Clear Week
+          </button>
+        </div>
+
+        <!-- Inline Confirm Clear Week -->
+        <div id="clearWeekConfirmBar" class="hidden bg-rose-50 border border-rose-200 rounded-2xl p-3 flex items-center justify-between gap-2">
+          <span class="text-xs font-medium text-rose-900">Clear all logged days in <strong id="clearWeekLabel">Week 1</strong>?</span>
+          <div class="flex items-center gap-1.5">
+            <button type="button" id="cancelClearWeekBtn" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white text-slate-700 border border-slate-300">Cancel</button>
+            <button type="button" id="confirmClearWeekBtn" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-600 text-white">Clear</button>
+          </div>
+        </div>
+
+        <!-- Week 1 - 4 Selector -->
+        <div class="grid grid-cols-4 gap-1.5 bg-slate-100 p-1.5 rounded-2xl" role="tablist">
+          <button type="button" data-week="1" class="week-tab py-2 rounded-xl text-xs font-bold transition-all">Week 1</button>
+          <button type="button" data-week="2" class="week-tab py-2 rounded-xl text-xs font-bold transition-all">Week 2</button>
+          <button type="button" data-week="3" class="week-tab py-2 rounded-xl text-xs font-bold transition-all">Week 3</button>
+          <button type="button" data-week="4" class="week-tab py-2 rounded-xl text-xs font-bold transition-all">Week 4</button>
+        </div>
+
+        <!-- Weekly Summary Metrics -->
+        <div class="grid grid-cols-3 gap-2">
+          <div class="card-gradient-soft rounded-2xl p-3 border border-indigo-100">
+            <p class="text-[10px] uppercase font-bold text-slate-500">Week Actual</p>
+            <p id="snackWeekSpent" class="text-lg font-extrabold text-indigo-900 mt-0.5">₹0</p>
+            <p id="snackWeekCapNote" class="text-[10px] text-slate-500">Cap: ₹110</p>
+          </div>
+          <div class="card-gradient-soft rounded-2xl p-3 border border-indigo-100">
+            <p class="text-[10px] uppercase font-bold text-slate-500">Left This Week</p>
+            <p id="snackWeekLeft" class="text-lg font-extrabold text-teal-700 mt-0.5">₹110</p>
+            <p id="snackWeekDiffLabel" class="text-[10px] text-slate-500">vs Plan: ₹0</p>
+          </div>
+          <div class="card-gradient-soft rounded-2xl p-3 border border-indigo-100">
+            <p class="text-[10px] uppercase font-bold text-slate-500">4-Wk Month</p>
+            <p id="snackMonthSpent" class="text-lg font-extrabold text-slate-900 mt-0.5">₹0</p>
+            <p id="snackMonthCapNote" class="text-[10px] text-slate-500">Cap: ₹440</p>
+          </div>
+        </div>
+
+        <!-- Progress Bar -->
+        <div>
+          <div class="flex justify-between text-[11px] font-semibold text-slate-600 mb-1">
+            <span>Weekly Allowance Used</span>
+            <span id="snackWeekPct">0%</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+            <div id="snackWeekBar" class="h-full btn-primary-gradient rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Daily Planned vs Actual Rows -->
+      <div class="bg-white rounded-3xl border border-slate-200/90 shadow-xs overflow-hidden">
+        <div class="px-4 py-3 bg-slate-50/90 border-b border-slate-200 flex items-center justify-between">
+          <div>
+            <h3 class="text-xs sm:text-sm font-extrabold text-slate-900">Side-by-Side Daily Comparison</h3>
+            <p class="text-[11px] text-slate-500">Daily targets auto-scale to your weekly snack budget</p>
+          </div>
+          <span id="snackStatusPill" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-teal-100 text-teal-800">
+            ON TRACK
+          </span>
+        </div>
+
+        <div id="snackDaysList" class="divide-y divide-slate-200"></div>
+
+        <div class="hero-gradient text-white px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+          <span>Planned 7-Day Total: <strong id="snackFooterPlanTotal">₹105</strong></span>
+          <div class="flex items-center gap-4">
+            <span>Actual: <strong id="snackFooterActual" class="text-amber-300">₹0</strong></span>
+            <span>Net Diff: <strong id="snackFooterNetDiff" class="text-teal-200">₹0</strong></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 3: PRINTOUTS & MONTHLY ESSENTIALS                               -->
+    <!-- =================================================================== -->
+    <section id="view-essentials" class="app-view hidden space-y-4">
+
+      <!-- Fixed Monthly Essentials (Haircut + Travel Home) -->
+      <div class="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200/90 shadow-xs space-y-3.5">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-sm sm:text-base font-extrabold text-slate-900">Fixed Monthly Essentials</h2>
+            <p class="text-xs text-slate-500">Amounts mirror your Profile settings (editable anytime)</p>
+          </div>
+          <span id="essTotalBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+            ₹0 / ₹145
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <!-- Haircut Card -->
+          <div class="rounded-2xl p-3.5 border border-slate-200 bg-slate-50/60 space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <label class="flex items-center gap-2.5 cursor-pointer">
+                <input type="checkbox" id="essHaircutDone" class="w-5 h-5 rounded-md text-indigo-600 border-slate-300" />
+                <div>
+                  <span class="text-sm font-bold text-slate-900 block">💇‍♂️ Haircut &amp; Grooming</span>
+                  <span class="text-xs text-slate-500">Fixed Limit: <strong id="essHaircutPlanLabel">₹80</strong></span>
+                </div>
+              </label>
+              <span id="essHaircutDiffBadge" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-200/70 text-slate-600">
+                Pending
+              </span>
+            </div>
+            <div class="flex items-center gap-2">
+              <div class="relative flex-1">
+                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">₹</span>
+                <input
+                  type="number"
+                  id="essHaircutInput"
+                  inputmode="numeric"
+                  min="0"
+                  placeholder="Actual paid"
+                  class="w-full bg-white border border-slate-300 focus:border-indigo-500 rounded-xl pl-7 pr-3 py-2 text-sm font-bold text-slate-900 outline-none"
+                />
+              </div>
+              <button
+                type="button"
+                id="essHaircutQuickBtn"
+                class="px-3 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 shrink-0"
+              >
+                Log ₹80
+              </button>
+            </div>
+          </div>
+
+          <!-- Travel to Hometown Card -->
+          <div class="rounded-2xl p-3.5 border border-slate-200 bg-slate-50/60 space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <label class="flex items-center gap-2.5 cursor-pointer">
+                <input type="checkbox" id="essTravelDone" class="w-5 h-5 rounded-md text-teal-600 border-slate-300" />
+                <div>
+                  <span class="text-sm font-bold text-slate-900 block">🚆 Travel to Hometown</span>
+                  <span class="text-xs text-slate-500">Fixed Limit: <strong id="essTravelPlanLabel">₹65</strong></span>
+                </div>
+              </label>
+              <span id="essTravelDiffBadge" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-200/70 text-slate-600">
+                Pending
+              </span>
+            </div>
+            <div class="flex items-center gap-2">
+              <div class="relative flex-1">
+                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">₹</span>
+                <input
+                  type="number"
+                  id="essTravelInput"
+                  inputmode="numeric"
+                  min="0"
+                  placeholder="Actual paid"
+                  class="w-full bg-white border border-slate-300 focus:border-teal-500 rounded-xl pl-7 pr-3 py-2 text-sm font-bold text-slate-900 outline-none"
+                />
+              </div>
+              <button
+                type="button"
+                id="essTravelQuickBtn"
+                class="px-3 py-2 rounded-xl text-xs font-bold bg-teal-600 text-white hover:bg-teal-700 shrink-0"
+              >
+                Log ₹65
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Printouts, Lab Files & Stationery -->
+      <div class="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200/90 shadow-xs space-y-3.5">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h2 class="text-sm sm:text-base font-extrabold text-slate-900">Printouts &amp; Lab Files</h2>
+            <p id="printCapSubtitle" class="text-xs text-slate-500">Monthly cap: ₹150 (+₹100 Exam Cash Buffer during finals)</p>
+          </div>
+          <span id="printRemainingPill" class="px-3 py-1 rounded-full text-xs font-bold bg-teal-100 text-teal-800">
+            ₹150 Left
+          </span>
+        </div>
+
+        <!-- Progress Bar -->
+        <div>
+          <div class="flex justify-between text-xs font-semibold text-slate-600 mb-1">
+            <span id="printUsageLabel">Spent: ₹0 / ₹150</span>
+            <span id="printUsagePct">0%</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+            <div id="printUsageBar" class="h-full btn-primary-gradient rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- Exam Buffer Toggle -->
+        <div class="card-gradient-soft border border-indigo-200/80 rounded-2xl p-3 flex items-center justify-between gap-3">
+          <div>
+            <p class="text-xs font-bold text-indigo-950">Activate Exam-Week Cash Buffer (+<span id="examToggleAmtLabel">₹100</span>)</p>
+            <p class="text-[11px] text-slate-600">Switch on during exam week when lab records &amp; spiral bindings spike.</p>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer shrink-0">
+            <input type="checkbox" id="examBufferToggle" class="sr-only peer" />
+            <div class="w-11 h-6 bg-slate-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600"></div>
+          </label>
+        </div>
+
+        <!-- Add Printout Form -->
+        <form id="addPrintForm" class="grid grid-cols-1 sm:grid-cols-12 gap-2 pt-1">
+          <div class="sm:col-span-3">
+            <input type="date" id="printDateField" required class="w-full bg-slate-50 border border-slate-300 focus:border-indigo-500 rounded-xl px-3 py-2 text-xs sm:text-sm outline-none" />
+          </div>
+          <div class="sm:col-span-6">
+            <input type="text" id="printDescField" required placeholder="e.g., Lab Record, Spiral Binding, Notes" class="w-full bg-slate-50 border border-slate-300 focus:border-indigo-500 rounded-xl px-3 py-2 text-xs sm:text-sm outline-none" />
+          </div>
+          <div class="sm:col-span-3 flex gap-2">
+            <input type="number" id="printAmtField" inputmode="numeric" min="1" required placeholder="₹ Amt" class="w-full bg-slate-50 border border-slate-300 focus:border-indigo-500 rounded-xl px-3 py-2 text-xs sm:text-sm font-bold outline-none" />
+            <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold text-white btn-primary-gradient shrink-0">Add</button>
+          </div>
+        </form>
+
+        <!-- Quick Fill Chips -->
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" data-desc="Assignment Printout" data-amt="15" class="print-chip px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-100 hover:bg-indigo-50 text-slate-700 border border-slate-200">+ Assignment ₹15</button>
+          <button type="button" data-desc="Lab File + Spiral Binding" data-amt="45" class="print-chip px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-100 hover:bg-indigo-50 text-slate-700 border border-slate-200">+ Lab File ₹45</button>
+          <button type="button" data-desc="A4 &amp; Graph Sheets" data-amt="20" class="print-chip px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-100 hover:bg-indigo-50 text-slate-700 border border-slate-200">+ Sheets ₹20</button>
+          <button type="button" data-desc="PYQ Question Bank" data-amt="30" class="print-chip px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-100 hover:bg-indigo-50 text-slate-700 border border-slate-200">+ PYQ ₹30</button>
+        </div>
+
+        <!-- Entries List -->
+        <div id="printEntriesList" class="divide-y divide-slate-200 border border-slate-200 rounded-2xl overflow-hidden"></div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 4: RESERVES, SEMESTER PROJECTION & BACKUP                       -->
+    <!-- =================================================================== -->
+    <section id="view-reserves" class="app-view hidden space-y-4">
+
+      <!-- 3-Layer Reserve Breakdown -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div class="bg-white rounded-3xl p-4 border border-slate-200/90 shadow-xs space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-700">Layer 1 &bull; Bank Floor</span>
+            <span id="resLayer1Badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">SAFE</span>
+          </div>
+          <p id="resLayer1Amt" class="text-2xl font-extrabold text-slate-900">₹500</p>
+          <p class="text-xs font-bold text-slate-700">Minimum Balance Floor</p>
+          <p class="text-[11px] text-slate-500">Untouched floor to avoid student bank penalties.</p>
+        </div>
+
+        <div class="bg-white rounded-3xl p-4 border border-slate-200/90 shadow-xs space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-violet-700">Layer 2 &bull; Digital Save</span>
+            <span id="resLayer2Rate" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-violet-100 text-violet-800">+₹165/mo</span>
+          </div>
+          <p id="resLayer2Amt" class="text-2xl font-extrabold text-violet-700">₹165</p>
+          <p class="text-xs font-bold text-slate-700">Permanent Emergency Fund</p>
+          <p class="text-[11px] text-slate-500">Grows digitally in your bank for urgent needs.</p>
+        </div>
+
+        <div class="bg-white rounded-3xl p-4 border border-slate-200/90 shadow-xs space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-teal-700">Layer 3 &bull; Cash Pouch</span>
+            <span id="resLayer3Rate" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-100 text-teal-800">+₹100/mo</span>
+          </div>
+          <p id="resLayer3Amt" class="text-2xl font-extrabold text-teal-700">₹100</p>
+          <p class="text-xs font-bold text-slate-700">Exam-Week Printout Buffer</p>
+          <p class="text-[11px] text-slate-500">Keep as physical cash in a folder for semester exams.</p>
+        </div>
+      </div>
+
+      <!-- Multi-Month Semester Accumulation Counter -->
+      <div class="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200/90 shadow-xs space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-sm sm:text-base font-extrabold text-slate-900">Semester Savings Accumulation</h3>
+            <p id="resMonthlyComboSub" class="text-xs text-slate-500">Saving ₹265/month on top of your ₹500 minimum balance</p>
+          </div>
+          <div class="flex items-center gap-2 bg-slate-100 p-1.5 rounded-2xl border border-slate-200">
+            <button type="button" id="decSavedMonthsBtn" class="w-8 h-8 rounded-xl bg-white text-slate-900 font-bold border border-slate-300 hover:bg-slate-50">−</button>
+            <div class="px-2.5 text-center min-w-[82px]">
+              <span id="savedMonthsLabel" class="text-sm font-extrabold text-slate-900 block">1 Month</span>
+              <span class="text-[10px] text-slate-500">Completed</span>
+            </div>
+            <button type="button" id="incSavedMonthsBtn" class="w-8 h-8 rounded-xl btn-primary-gradient text-white font-bold">+</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 card-gradient-soft rounded-2xl p-3.5 border border-indigo-100">
+          <div>
+            <p class="text-[11px] font-semibold text-slate-500">Digital Bank Balance Floor</p>
+            <p id="projBankFloor" class="text-lg font-extrabold text-indigo-900 mt-0.5">₹665</p>
+          </div>
+          <div>
+            <p class="text-[11px] font-semibold text-slate-500">Exam Cash Envelope</p>
+            <p id="projExamCash" class="text-lg font-extrabold text-teal-700 mt-0.5">₹100</p>
+          </div>
+          <div>
+            <p class="text-[11px] font-semibold text-slate-500">Total Combined Reserve</p>
+            <p id="projTotalReserve" class="text-lg font-extrabold text-emerald-700 mt-0.5">₹765</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Offline Backup, Export & Month Reset -->
+      <div class="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200/90 shadow-xs space-y-3.5">
+        <div>
+          <h3 class="text-sm sm:text-base font-extrabold text-slate-900">Backup, Reports &amp; Monthly Cycle</h3>
+          <p class="text-xs text-slate-500">Save a copy to your phone's Downloads folder anytime</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <button type="button" id="exportJsonBtn" class="py-2.5 px-3.5 rounded-2xl text-xs font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 transition-colors">
+            ⬇ Export JSON Backup
+          </button>
+          <button type="button" id="exportCsvBtn" class="py-2.5 px-3.5 rounded-2xl text-xs font-bold bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 transition-colors">
+            📊 Export CSV Sheet
+          </button>
+          <label class="py-2.5 px-3.5 rounded-2xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-center cursor-pointer transition-colors">
+            ⬆ Restore JSON Backup
+            <input type="file" id="importJsonInput" accept=".json,application/json" class="hidden" />
+          </label>
+        </div>
+
+        <div id="backupFeedbackMsg" class="hidden text-xs font-semibold px-3 py-2 rounded-xl bg-teal-50 text-teal-800 border border-teal-200"></div>
+
+        <div class="pt-2 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p class="text-xs font-bold text-slate-800">Start a New Month</p>
+            <p class="text-[11px] text-slate-500">Clears current month's daily snacks, printouts &amp; essentials while keeping your Profile &amp; Budget limits.</p>
+          </div>
+          <button type="button" id="openNewMonthBtn" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200">
+            Reset Month Logs
+          </button>
+        </div>
+
+        <!-- Inline Confirm Reset Month -->
+        <div id="newMonthConfirmBar" class="hidden bg-rose-50 border border-rose-300 rounded-2xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <p class="text-xs font-semibold text-rose-900">Clear all logged expenses for this month? (Optionally increment completed savings months by +1)</p>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button type="button" id="cancelNewMonthBtn" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white text-slate-700 border border-slate-300">Cancel</button>
+            <button type="button" id="confirmNewMonthKeepBtn" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-600 text-white">Clear Only</button>
+            <button type="button" id="confirmNewMonthAdvanceBtn" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-700 text-white">Clear &amp; +1 Saved Month</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 5: USER PROFILE & EDITABLE FIXED BUDGET AMOUNTS                 -->
+    <!-- =================================================================== -->
+    <section id="view-profile" class="app-view hidden space-y-4">
+
+      <!-- Profile Preview Banner -->
+      <div class="hero-gradient rounded-3xl p-5 text-white shadow-md flex items-center gap-4">
+        <div id="profileBigAvatar" class="w-14 h-14 rounded-2xl bg-white/20 backdrop-blur-xs border border-white/30 flex items-center justify-center text-xl font-extrabold shrink-0">
+          ST
+        </div>
+        <div class="min-w-0 flex-1">
+          <h2 id="profileDisplayTitle" class="text-base sm:text-lg font-extrabold truncate">Student Profile</h2>
+          <p id="profileDisplayMeta" class="text-xs text-indigo-100 mt-0.5 truncate">Add your personal &amp; hostel details below</p>
+          <p id="profileDisplayPhone" class="text-[11px] text-teal-200 mt-0.5 truncate"></p>
+        </div>
+      </div>
+
+      <!-- Form 1: Personal Details -->
+      <form id="profileDetailsForm" class="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200/90 shadow-xs space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-sm sm:text-base font-extrabold text-slate-900">Personal Details</h3>
+            <p class="text-xs text-slate-500">Saved locally on your device</p>
+          </div>
+          <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold text-white btn-primary-gradient shadow-xs">
+            Save Profile
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="profName" class="block text-xs font-bold text-slate-700 mb-1">Full Name</label>
+            <input type="text" id="profName" placeholder="e.g., Rahul Sharma" class="w-full bg-slate-50 border border-slate-300 focus:border-indigo-500 focus:bg-white rounded-xl px-3.5 py-2.5 text-sm outline-none" />
+          </div>
+
+          <div>
+            <label for="profHostel" class="block text-xs font-bold text-slate-700 mb-1">Hostel / College Name</label>
+            <input type="text" id="profHostel" placeholder="e.g., Boys Hostel Block B" class="w-full bg-slate-50 border border-slate-300 focus:border-indigo-500 focus:bg-white rounded-xl px-3.5 py-2.5 text-sm outline-none" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label for="profAge" class="block text-xs font-bold text-slate-700 mb-1">Age</label>
+              <input type="number" id="profAge" inputmode="numeric" min="14" max="60" placeholder="20" class="w-full bg-slate-50 border border-slate-300 focus:border-indigo-500 focus:bg-white rounded-xl px-3.5 py-2.5 text-sm outline-none" />
+            </div>
+            <div>
+              <label for="profGender" class="block text-xs font-bold text-slate-700 mb-1">Gender</label>
+              <select id="profGender" class="w-full bg-slate-50 border border-slate-300 focus:border-indigo-500 focus:bg-white rounded-xl px-3 py-2.5 text-sm outline-none">
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+                <option value="Other">Other</option>
+                <option value="Prefer not to say">Prefer not to say</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label for="profDob" class="block text-xs font-bold text-slate-700 mb-1">Date of Birth (DOB)</label>
+            <input type="date" id="profDob" class="w-full bg-slate-50 border border-slate-300 focus:border-indigo-500 focus:bg-white rounded-xl px-3.5 py-2.5 text-sm outline-none" />
+          </div>
+
+          <div class="sm:col-span-2">
+            <label for="profPhone" class="block text-xs font-bold text-slate-700 mb-1">Phone Number</label>
+            <input type="tel" id="profPhone" inputmode="tel" placeholder="e.g., +91 98765 43210" class="w-full bg-slate-50 border border-slate-300 focus:border-indigo-500 focus:bg-white rounded-xl px-3.5 py-2.5 text-sm outline-none" />
+          </div>
+        </div>
+      </form>
+
+      <!-- Form 2: Editable Pocket Money & Fixed Monthly Amounts -->
+      <form id="budgetConfigForm" class="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200/90 shadow-xs space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm sm:text-base font-extrabold text-slate-900">Editable Pocket Money &amp; Fixed Limits</h3>
+            <p class="text-xs text-slate-500">Adjust your monthly allowance, minimum bank floor, or fixed expenses anytime</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" id="restoreDefaultBudgetBtn" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300">
+              Defaults
+            </button>
+            <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold text-white btn-primary-gradient shadow-xs">
+              Apply Limits
+            </button>
+          </div>
+        </div>
+
+        <!-- Live Allocation Preview Banner inside Settings -->
+        <div id="configLiveBanner" class="card-gradient-soft border border-indigo-200 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span>Pocket Money: <strong id="cfgPreviewIncome">₹1,500</strong></span>
+          <span>Allocated Expenses: <strong id="cfgPreviewExpenses" class="text-indigo-700">₹735</strong></span>
+          <span>Bank Min + Savings: <strong id="cfgPreviewReserve" class="text-teal-700">₹765</strong></span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="cfgPocketMoney" class="block text-xs font-bold text-slate-700 mb-1">Monthly Money from Family (₹)</label>
+            <input type="number" id="cfgPocketMoney" inputmode="numeric" min="100" step="10" required class="cfg-live-input w-full bg-slate-50 border border-slate-300 focus:border-indigo-500 focus:bg-white rounded-xl px-3.5 py-2.5 text-sm font-bold outline-none" />
+          </div>
+
+          <div>
+            <label for="cfgBankMin" class="block text-xs font-bold text-slate-700 mb-1">Bank Minimum Balance Floor (₹)</label>
+            <input type="number" id="cfgBankMin" inputmode="numeric" min="0" step="10" required class="cfg-live-input w-full bg-slate-50 border border-slate-300 focus:border-indigo-500 focus:bg-white rounded-xl px-3.5 py-2.5 text-sm font-bold outline-none" />
+          </div>
+
+          <div>
+            <label for="cfgHaircut" class="block text-xs font-bold text-slate-700 mb-1">Fixed Monthly Haircut (₹)</label>
+            <input type="number" id="cfgHaircut" inputmode="numeric" min="0" step="5" required class="cfg-live-input w-full bg-slate-50 border border-slate-300 focus:border-indigo-500 focus:bg-white rounded-xl px-3.5 py-2.5 text-sm font-bold outline-none" />
+          </div>
+
+          <div>
+            <label for="cfgTravel" class="block text-xs font-bold text-slate-700 mb-1">Fixed Travel to Hometown (₹)</label>
+            <input type="number" id="cfgTravel" inputmode="numeric" min="0" step="5" required class="cfg-live-input w-full bg-slate-50 border border-slate-300 focus:border-indigo-500 focus:bg-white rounded-xl px-3.5 py-2.5 text-sm font-bold outline-none" />
+          </div>
+
+          <div>
+            <label for="cfgSnacksMonthly" class="block text-xs font-bold text-slate-700 mb-1">Monthly Tea &amp; Snacks Cap (₹)</label>
+            <input type="number" id="cfgSnacksMonthly" inputmode="numeric" min="0" step="10" required class="cfg-live-input w-full bg-slate-50 border border-slate-300 focus:border-indigo-500 focus:bg-white rounded-xl px-3.5 py-2.5 text-sm font-bold outline-none" />
+            <p id="cfgWeeklyHint" class="text-[11px] text-slate-500 mt-1">= ₹110 per week</p>
+          </div>
+
+          <div>
+            <label for="cfgPrintoutsMonthly" class="block text-xs font-bold text-slate-700 mb-1">Monthly Printouts &amp; Lab Cap (₹)</label>
+            <input type="number" id="cfgPrintoutsMonthly" inputmode="numeric" min="0" step="10" required class="cfg-live-input w-full bg-slate-50 border border-slate-300 focus:border-indigo-500 focus:bg-white rounded-xl px-3.5 py-2.5 text-sm font-bold outline-none" />
+          </div>
+
+          <div>
+            <label for="cfgEmergencyMonthly" class="block text-xs font-bold text-slate-700 mb-1">Monthly Emergency Fund Target (₹)</label>
+            <input type="number" id="cfgEmergencyMonthly" inputmode="numeric" min="0" step="5" required class="cfg-live-input w-full bg-slate-50 border border-slate-300 focus:border-indigo-500 focus:bg-white rounded-xl px-3.5 py-2.5 text-sm font-bold outline-none" />
+          </div>
+
+          <div>
+            <label for="cfgExamBufferMonthly" class="block text-xs font-bold text-slate-700 mb-1">Monthly Exam Cash Buffer (₹)</label>
+            <input type="number" id="cfgExamBufferMonthly" inputmode="numeric" min="0" step="5" required class="cfg-live-input w-full bg-slate-50 border border-slate-300 focus:border-indigo-500 focus:bg-white rounded-xl px-3.5 py-2.5 text-sm font-bold outline-none" />
+          </div>
+        </div>
+      </form>
+    </section>
+
+  </main>
+
+  <!-- Sticky Mobile & Desktop Bottom Navigation Bar -->
+  <nav aria-label="Primary App Navigation" class="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-lg bottom-nav-safe">
+    <div class="max-w-4xl mx-auto px-2 py-1.5 grid grid-cols-5 gap-1">
+      <button type="button" data-nav="dashboard" class="bottom-nav-btn flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-indigo-600 font-bold transition-colors">
+        <span class="text-base leading-none">🏠</span>
+        <span class="text-[10px] mt-1">Home</span>
+      </button>
+
+      <button type="button" data-nav="snacks" class="bottom-nav-btn flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-slate-500 font-semibold transition-colors">
+        <span class="text-base leading-none">☕</span>
+        <span class="text-[10px] mt-1">Tea/Snacks</span>
+      </button>
+
+      <button type="button" data-nav="essentials" class="bottom-nav-btn flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-slate-500 font-semibold transition-colors">
+        <span class="text-base leading-none">🧾</span>
+        <span class="text-[10px] mt-1">Expenses</span>
+      </button>
+
+      <button type="button" data-nav="reserves" class="bottom-nav-btn flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-slate-500 font-semibold transition-colors">
+        <span class="text-base leading-none">🛡️</span>
+        <span class="text-[10px] mt-1">Reserves</span>
+      </button>
+
+      <button type="button" data-nav="profile" class="bottom-nav-btn flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-slate-500 font-semibold transition-colors">
+        <span class="text-base leading-none">👤</span>
+        <span class="text-[10px] mt-1">Profile</span>
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    /**
+     * HostelPocket PWA — Full Personal Budget, Profile & Daily Expense Tracker
+     * Stores all profile details, custom budget limits, and daily logs in localStorage.
+     */
+    (function () {
+      const STORAGE_KEY = 'hostel_pocket_pwa_v2';
+
+      // Base proportions for the 7-day evening tea & snack rotation (sum = 105 out of 110 weekly cap)
+      const DAY_TEMPLATES = [
+        { id: 'mon', day: 'Monday', item: 'Tea + Light Snack', weight: 15 / 110 },
+        { id: 'tue', day: 'Tuesday', item: 'Tea Only', weight: 10 / 110 },
+        { id: 'wed', day: 'Wednesday', item: 'Tea + Samosa / Roll', weight: 20 / 110 },
+        { id: 'thu', day: 'Thursday', item: 'Tea Only', weight: 10 / 110 },
+        { id: 'fri', day: 'Friday', item: 'Tea + Light Snack', weight: 15 / 110 },
+        { id: 'sat', day: 'Saturday', item: 'Tea + Heavy Snack', weight: 25 / 110 },
+        { id: 'sun', day: 'Sunday', item: 'Tea Only', weight: 10 / 110 }
+      ];
+
+      const SNACK_PRESETS = [
+        { label: '₹0 Skip', cost: 0, note: 'Skipped / Mess tea' },
+        { label: '₹10 Tea', cost: 10, note: 'Tea only' },
+        { label: '₹15 Tea+Biscuit', cost: 15, note: 'Tea + Biscuit' },
+        { label: '₹20 Tea+Snack', cost: 20, note: 'Tea + Samosa/Roll' },
+        { label: '₹25 Heavy', cost: 25, note: 'Tea + Heavy snack' }
+      ];
+
+      function getDefaultState() {
+        return {
+          activeView: 'dashboard',
+          activeWeek: 1,
+          profile: {
+            name: 'Student',
+            hostel: 'College Hostel',
+            age: '20',
+            gender: 'Male',
+            dob: '',
+            phone: ''
+          },
+          budget: {
+            pocketMoney: 1500,
+            bankMin: 500,
+            haircut: 80,
+            travel: 65,
+            snacksMonthly: 440,
+            printoutsMonthly: 150,
+            emergencyMonthly: 165,
+            examBufferMonthly: 100
+          },
+          snacks: { 1: {}, 2: {}, 3: {}, 4: {} },
+          printouts: [],
+          useExamBuffer: false,
+          essentials: {
+            haircut: { done: false, actual: '' },
+            travel: { done: false, actual: '' }
+          },
+          reserves: {
+            monthsCompleted: 1
+          }
+        };
+      }
+
+      let state = getDefaultState();
+      let toastTimer = null;
+      let deferredInstallPrompt = null;
+
+      // =======================================================================
+      // PWA MANIFEST & SERVICE WORKER SETUP
+      // =======================================================================
+      function setupPWA() {
+        const svgIcon = `
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+            <defs>
+              <linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#312e81"/>
+                <stop offset="50%" stop-color="#4f46e5"/>
+                <stop offset="100%" stop-color="#0d9488"/>
+              </linearGradient>
+            </defs>
+            <rect width="512" height="512" rx="112" fill="url(#g)"/>
+            <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-weight="800" font-size="260">₹</text>
+          </svg>
+        `.trim();
+
+        const iconDataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgIcon);
+        const appleIconEl = document.getElementById('appleTouchIcon');
+        if (appleIconEl) appleIconEl.href = iconDataUrl;
+
+        const manifestObj = {
+          name: 'HostelPocket — Student Budget App',
+          short_name: 'HostelPocket',
+          description: 'Personal hostel pocket money, daily snack chart & reserve manager.',
+          start_url: './',
+          display: 'standalone',
+          background_color: '#eef2ff',
+          theme_color: '#4f46e5',
+          icons: [
+            { src: iconDataUrl, sizes: '192x192', type: 'image/svg+xml' },
+            { src: iconDataUrl, sizes: '512x512', type: 'image/svg+xml' }
+          ]
+        };
+
+        const manifestUrl = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifestObj));
+        const manifestEl = document.getElementById('pwaManifestLink');
+        if (manifestEl) manifestEl.href = manifestUrl;
+
+        // Register inline Service Worker when served over HTTP/HTTPS
+        if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
+          const swCode = `
+            const CACHE = 'hostel-pocket-v2';
+            self.addEventListener('install', e => {
+              self.skipWaiting();
+            });
+            self.addEventListener('activate', e => {
+              e.waitUntil(clients.claim());
+            });
+            self.addEventListener('fetch', e => {
+              e.respondWith(
+                fetch(e.request).catch(() => caches.match(e.request))
+              );
+            });
+          `;
+          const swBlob = new Blob([swCode], { type: 'application/javascript' });
+          const swUrl = URL.createObjectURL(swBlob);
+          navigator.serviceWorker.register(swUrl).catch(() => {});
+        }
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+          e.preventDefault();
+          deferredInstallPrompt = e;
+          const btn = document.getElementById('installPwaBtn');
+          if (btn) btn.classList.remove('hidden');
+        });
+
+        const installBtn = document.getElementById('installPwaBtn');
+        if (installBtn) {
+          installBtn.addEventListener('click', async () => {
+            if (!deferredInstallPrompt) return;
+            deferredInstallPrompt.prompt();
+            await deferredInstallPrompt.userChoice;
+            deferredInstallPrompt = null;
+            installBtn.classList.add('hidden');
+          });
+        }
+      }
+
+      // =======================================================================
+      // STORAGE & HELPERS
+      // =======================================================================
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            const def = getDefaultState();
+            state = {
+              ...def,
+              ...parsed,
+              profile: { ...def.profile, ...(parsed.profile || {}) },
+              budget: { ...def.budget, ...(parsed.budget || {}) },
+              snacks: { 1: {}, 2: {}, 3: {}, 4: {}, ...(parsed.snacks || {}) },
+              essentials: {
+                haircut: { ...def.essentials.haircut, ...(parsed.essentials?.haircut || {}) },
+                travel: { ...def.essentials.travel, ...(parsed.essentials?.travel || {}) }
+              },
+              reserves: { ...def.reserves, ...(parsed.reserves || {}) }
+            };
+          }
+        } catch (err) {
+          console.warn('Error loading state:', err);
+        }
+      }
+
+      function saveState(showFeedback = true) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          if (showFeedback) {
+            const toast = document.getElementById('saveToast');
+            if (toast) {
+              toast.classList.remove('opacity-0');
+              clearTimeout(toastTimer);
+              toastTimer = setTimeout(() => toast.classList.add('opacity-0'), 1100);
+            }
+          }
+        } catch (err) {
+          console.warn('Error saving state:', err);
+        }
+      }
+
+      function getTodayISO() {
+        const d = new Date();
+        const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
+        return local.toISOString().split('T')[0];
+      }
+
+      function formatSigned(val) {
+        if (val > 0) return `+₹${val}`;
+        if (val < 0) return `-₹${Math.abs(val)}`;
+        return '₹0';
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/"/g, '&quot;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+      }
+
+      function getInitials(name) {
+        const parts = (name || 'ST').trim().split(/\s+/);
+        if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase() || 'ST';
+        return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+      }
+
+      // Compute dynamic daily plan items scaled to user's weekly snack cap
+      function getScaledDailyPlans() {
+        const weeklyCap = Math.round((Number(state.budget.snacksMonthly) || 0) / 4);
+        return DAY_TEMPLATES.map(tpl => ({
+          ...tpl,
+          planCost: Math.round(weeklyCap * tpl.weight)
+        }));
+      }
+
+      // Compute all totals across categories
+      function computeMetrics() {
+        const b = state.budget;
+        const pocketMoney = Math.max(0, Number(b.pocketMoney) || 0);
+        const bankMin = Math.max(0, Number(b.bankMin) || 0);
+        const haircutCap = Math.max(0, Number(b.haircut) || 0);
+        const travelCap = Math.max(0, Number(b.travel) || 0);
+        const snacksMonthlyCap = Math.max(0, Number(b.snacksMonthly) || 0);
+        const snacksWeeklyCap = Math.round(snacksMonthlyCap / 4);
+        const printoutsCap = Math.max(0, Number(b.printoutsMonthly) || 0);
+        const emergencyMonthly = Math.max(0, Number(b.emergencyMonthly) || 0);
+        const examBufferMonthly = Math.max(0, Number(b.examBufferMonthly) || 0);
+
+        const plannedExpenseTotal = haircutCap + travelCap + snacksMonthlyCap + printoutsCap;
+        const protectedReserveGoal = bankMin + emergencyMonthly + examBufferMonthly;
+
+        // Actuals
+        let snacksMonthSpent = 0;
+        for (let w = 1; w <= 4; w++) {
+          const wObj = state.snacks[w] || {};
+          Object.values(wObj).forEach(entry => {
+            if (entry && entry.actualCost !== '' && entry.actualCost !== null && !isNaN(Number(entry.actualCost))) {
+              snacksMonthSpent += Math.max(0, Number(entry.actualCost));
+            }
+          });
+        }
+
+        let printoutsSpent = 0;
+        (state.printouts || []).forEach(p => {
+          printoutsSpent += Math.max(0, Number(p.amount) || 0);
+        });
+
+        const haircutSpent = state.essentials.haircut.actual !== '' && !isNaN(Number(state.essentials.haircut.actual))
+          ? Math.max(0, Number(state.essentials.haircut.actual))
+          : 0;
+        const travelSpent = state.essentials.travel.actual !== '' && !isNaN(Number(state.essentials.travel.actual))
+          ? Math.max(0, Number(state.essentials.travel.actual))
+          : 0;
+
+        const totalSpent = snacksMonthSpent + printoutsSpent + haircutSpent + travelSpent;
+        const remainingBalance = pocketMoney - totalSpent;
+        const maxSpendableCeiling = Math.max(0, pocketMoney - protectedReserveGoal);
+        const safeSpendLeft = maxSpendableCeiling - totalSpent;
+
+        return {
+          pocketMoney,
+          bankMin,
+          haircutCap,
+          travelCap,
+          snacksMonthlyCap,
+          snacksWeeklyCap,
+          printoutsCap,
+          emergencyMonthly,
+          examBufferMonthly,
+          plannedExpenseTotal,
+          protectedReserveGoal,
+          snacksMonthSpent,
+          printoutsSpent,
+          haircutSpent,
+          travelSpent,
+          totalSpent,
+          remainingBalance,
+          maxSpendableCeiling,
+          safeSpendLeft
+        };
+      }
+
+      // =======================================================================
+      // NAVIGATION RENDERING
+      // =======================================================================
+      function renderNavigation() {
+        document.querySelectorAll('.app-view').forEach(sec => {
+          sec.classList.toggle('hidden', sec.id !== `view-${state.activeView}`);
+        });
+
+        document.querySelectorAll('.bottom-nav-btn').forEach(btn => {
+          const isActive = btn.dataset.nav === state.activeView;
+          btn.className = isActive
+            ? 'bottom-nav-btn flex flex-col items-center justify-center py-1.5 px-1 rounded-xl bg-indigo-50 text-indigo-700 font-extrabold transition-colors'
+            : 'bottom-nav-btn flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-slate-500 hover:text-slate-800 font-semibold transition-colors';
+        });
+      }
+
+      // =======================================================================
+      // RENDER HEADER & PROFILE
+      // =======================================================================
+      function renderProfileUI() {
+        const p = state.profile;
+        const displayName = (p.name || '').trim() || 'Student';
+        const initials = getInitials(displayName);
+
+        document.getElementById('headerAvatarInitials').textContent = initials;
+        document.getElementById('headerUserName').textContent = displayName;
+        document.getElementById('headerSubtitle').textContent = p.hostel ? p.hostel : 'Student Expense Manager';
+
+        document.getElementById('heroGreeting').textContent = `Welcome back, ${displayName}`;
+        const metaParts = [p.hostel, p.age ? `${p.age} yrs` : '', p.gender].filter(Boolean);
+        document.getElementById('heroHostelTag').textContent = metaParts.join(' • ') || 'Hostel Resident';
+
+        // Profile Tab Banner
+        document.getElementById('profileBigAvatar').textContent = initials;
+        document.getElementById('profileDisplayTitle').textContent = displayName;
+        const bannerMeta = [p.hostel, p.age ? `Age ${p.age}` : '', p.gender, p.dob ? `DOB: ${p.dob}` : ''].filter(Boolean);
+        document.getElementById('profileDisplayMeta').textContent = bannerMeta.join(' • ') || 'Personal & Hostel Profile';
+        document.getElementById('profileDisplayPhone').textContent = p.phone ? `📞 ${p.phone}` : '';
+
+        // Populate Profile Form Inputs (only if not actively focused)
+        const setIfNotFocused = (id, val) => {
+          const el = document.getElementById(id);
+          if (el && document.activeElement !== el) el.value = val || '';
+        };
+        setIfNotFocused('profName', p.name);
+        setIfNotFocused('profHostel', p.hostel);
+        setIfNotFocused('profAge', p.age);
+        setIfNotFocused('profGender', p.gender || 'Male');
+        setIfNotFocused('profDob', p.dob);
+        setIfNotFocused('profPhone', p.phone);
+
+        // Populate Budget Settings Inputs
+        const b = state.budget;
+        setIfNotFocused('cfgPocketMoney', b.pocketMoney);
+        setIfNotFocused('cfgBankMin', b.bankMin);
+        setIfNotFocused('cfgHaircut', b.haircut);
+        setIfNotFocused('cfgTravel', b.travel);
+        setIfNotFocused('cfgSnacksMonthly', b.snacksMonthly);
+        setIfNotFocused('cfgPrintoutsMonthly', b.printoutsMonthly);
+        setIfNotFocused('cfgEmergencyMonthly', b.emergencyMonthly);
+        setIfNotFocused('cfgExamBufferMonthly', b.examBufferMonthly);
+
+        updateBudgetConfigPreview();
+      }
+
+      function updateBudgetConfigPreview() {
+        const pm = Number(document.getElementById('cfgPocketMoney').value) || 0;
+        const bm = Number(document.getElementById('cfgBankMin').value) || 0;
+        const hc = Number(document.getElementById('cfgHaircut').value) || 0;
+        const tr = Number(document.getElementById('cfgTravel').value) || 0;
+        const sn = Number(document.getElementById('cfgSnacksMonthly').value) || 0;
+        const pr = Number(document.getElementById('cfgPrintoutsMonthly').value) || 0;
+        const em = Number(document.getElementById('cfgEmergencyMonthly').value) || 0;
+        const ex = Number(document.getElementById('cfgExamBufferMonthly').value) || 0;
+
+        const expSum = hc + tr + sn + pr;
+        const resSum = bm + em + ex;
+        const totalAllocated = expSum + resSum;
+
+        document.getElementById('cfgWeeklyHint').textContent = `= ₹${Math.round(sn / 4)} per week`;
+        document.getElementById('cfgPreviewIncome').textContent = `₹${pm}`;
+        document.getElementById('cfgPreviewExpenses').textContent = `₹${expSum}`;
+        document.getElementById('cfgPreviewReserve').textContent = `₹${resSum}`;
+
+        const banner = document.getElementById('configLiveBanner');
+        if (totalAllocated > pm) {
+          banner.className = 'bg-rose-50 border border-rose-300 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs text-rose-900';
+        } else {
+          banner.className = 'card-gradient-soft border border-indigo-200 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs';
+        }
+      }
+
+      // =======================================================================
+      // RENDER TAB 1: DASHBOARD
+      // =======================================================================
+      function renderDashboard() {
+        const m = computeMetrics();
+
+        document.getElementById('heroRemainingBalance').textContent = m.remainingBalance < 0
+          ? `-₹${Math.abs(m.remainingBalance)}`
+          : `₹${m.remainingBalance.toLocaleString('en-IN')}`;
+
+        document.getElementById('heroPocketMoney').textContent = `₹${m.pocketMoney.toLocaleString('en-IN')}`;
+        document.getElementById('heroTotalSpent').textContent = `₹${m.totalSpent.toLocaleString('en-IN')}`;
+        document.getElementById('heroReserveGoal').textContent = `₹${m.protectedReserveGoal.toLocaleString('en-IN')}`;
+
+        const spendTag = document.getElementById('heroSpendableTag');
+        if (m.safeSpendLeft >= 0) {
+          spendTag.textContent = `₹${m.safeSpendLeft} safe to spend`;
+          spendTag.className = 'text-xs font-semibold px-2.5 py-0.5 rounded-full bg-white/20 text-white';
+        } else {
+          spendTag.textContent = `₹${Math.abs(m.safeSpendLeft)} over spend cap`;
+          spendTag.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-rose-500 text-white';
+        }
+
+        // Guard Badges
+        const floorBadge = document.getElementById('heroBankFloorBadge');
+        if (m.remainingBalance >= m.bankMin) {
+          floorBadge.textContent = `● ₹${m.bankMin} Bank Minimum: SAFE`;
+          floorBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-400/20 text-emerald-100 border border-emerald-300/30';
+        } else {
+          floorBadge.textContent = `▲ ₹${m.bankMin} Bank Minimum: BREACHED`;
+          floorBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-rose-500/80 text-white border border-rose-300';
+        }
+
+        const resBadge = document.getElementById('heroFullReserveBadge');
+        if (m.remainingBalance >= m.protectedReserveGoal) {
+          resBadge.textContent = `● ₹${m.protectedReserveGoal} Protected Reserve: SAFE`;
+          resBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-teal-400/20 text-teal-100 border border-teal-300/30';
+        } else {
+          resBadge.textContent = `▲ ₹${m.protectedReserveGoal} Reserve: DIPPED`;
+          resBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-400/30 text-amber-100 border border-amber-200/50';
+        }
+
+        // Category Progress Bars
+        document.getElementById('dashExpenseRatio').textContent = `₹${m.totalSpent} / ₹${m.plannedExpenseTotal}`;
+
+        const setBar = (textId, barId, spent, cap) => {
+          document.getElementById(textId).textContent = `₹${spent} / ₹${cap}`;
+          const pct = cap > 0 ? Math.min(100, Math.round((spent / cap) * 100)) : (spent > 0 ? 100 : 0);
+          document.getElementById(barId).style.width = `${pct}%`;
+        };
+
+        setBar('catSnacksText', 'catSnacksBar', m.snacksMonthSpent, m.snacksMonthlyCap);
+        setBar('catPrintText', 'catPrintBar', m.printoutsSpent, m.printoutsCap);
+        setBar('catHaircutText', 'catHaircutBar', m.haircutSpent, m.haircutCap);
+        setBar('catTravelText', 'catTravelBar', m.travelSpent, m.travelCap);
+
+        // Pocket Money Split Bar
+        const denom = Math.max(1, m.pocketMoney);
+        document.getElementById('splitBarMin').style.width = `${(m.bankMin / denom) * 100}%`;
+        document.getElementById('splitBarEmergency').style.width = `${(m.emergencyMonthly / denom) * 100}%`;
+        document.getElementById('splitBarExam').style.width = `${(m.examBufferMonthly / denom) * 100}%`;
+        document.getElementById('splitBarExpenses').style.width = `${(m.plannedExpenseTotal / denom) * 100}%`;
+
+        document.getElementById('legendBankMin').textContent = `₹${m.bankMin}`;
+        document.getElementById('legendEmergency').textContent = `₹${m.emergencyMonthly}`;
+        document.getElementById('legendExam').textContent = `₹${m.examBufferMonthly}`;
+        document.getElementById('legendExpenses').textContent = `₹${m.plannedExpenseTotal}`;
+
+        const reservePct = m.pocketMoney > 0 ? Math.round((m.protectedReserveGoal / m.pocketMoney) * 100) : 0;
+        document.getElementById('dashUnallocatedNote').textContent = `${reservePct}% Protected`;
+      }
+
+      // =======================================================================
+      // RENDER TAB 2: DAILY TEA & SNACKS
+      // =======================================================================
+      function renderSnacksView() {
+        const m = computeMetrics();
+        const scaledDays = getScaledDailyPlans();
+        const planSum = scaledDays.reduce((acc, d) => acc + d.planCost, 0);
+
+        document.getElementById('snackCapSubtitle').textContent = `Weekly limit: ₹${m.snacksWeeklyCap} • Monthly limit: ₹${m.snacksMonthlyCap}`;
+        document.getElementById('snackWeekCapNote').textContent = `Cap: ₹${m.snacksWeeklyCap}`;
+        document.getElementById('snackMonthCapNote').textContent = `Cap: ₹${m.snacksMonthlyCap}`;
+        document.getElementById('snackFooterPlanTotal').textContent = `₹${planSum}`;
+
+        // Week tabs
+        document.querySelectorAll('.week-tab').forEach(tab => {
+          const wNum = Number(tab.dataset.week);
+          tab.className = wNum === state.activeWeek
+            ? 'week-tab py-2 rounded-xl text-xs font-extrabold btn-primary-gradient text-white shadow-xs transition-all'
+            : 'week-tab py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-white/70 transition-all';
+        });
+
+        const listEl = document.getElementById('snackDaysList');
+        const weekData = state.snacks[state.activeWeek] || {};
+        listEl.innerHTML = '';
+
+        scaledDays.forEach(dayObj => {
+          const entry = weekData[dayObj.id] || { actualCost: '', actualNote: '' };
+          const hasCost = entry.actualCost !== '' && entry.actualCost !== null && !isNaN(Number(entry.actualCost));
+          const actualVal = hasCost ? Math.max(0, Number(entry.actualCost)) : 0;
+          const diff = hasCost ? dayObj.planCost - actualVal : null;
+
+          let diffText = '—';
+          let diffClass = 'inline-flex items-center justify-center min-w-[56px] px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-400';
+          if (diff !== null) {
+            diffText = formatSigned(diff);
+            if (diff > 0) diffClass = 'inline-flex items-center justify-center min-w-[56px] px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200';
+            else if (diff < 0) diffClass = 'inline-flex items-center justify-center min-w-[56px] px-2.5 py-1 rounded-lg text-xs font-bold bg-rose-100 text-rose-800 border border-rose-200';
+            else diffClass = 'inline-flex items-center justify-center min-w-[56px] px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-100 text-indigo-800';
+          }
+
+          const presetsHtml = SNACK_PRESETS.map(p => {
+            const active = hasCost && actualVal === p.cost;
+            const cls = active
+              ? 'snack-preset px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-indigo-600 text-white shadow-xs'
+              : 'snack-preset px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-slate-100 text-slate-700 hover:bg-indigo-50 border border-slate-200';
+            return `<button type="button" data-day="${dayObj.id}" data-cost="${p.cost}" data-note="${p.note}" class="${cls}">${p.label}</button>`;
+          }).join('');
+
+          const row = document.createElement('div');
+          row.className = 'p-3.5 sm:px-4 hover:bg-slate-50/70 transition-colors';
+          row.innerHTML = `
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-start md:items-center">
+              <div class="md:col-span-4 flex items-center justify-between md:block">
+                <div>
+                  <div class="flex items-center gap-2">
+                    <span class="text-sm font-bold text-slate-900">${dayObj.day}</span>
+                    <span class="px-2 py-0.5 rounded-md text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                      Plan: ₹${dayObj.planCost}
+                    </span>
+                  </div>
+                  <p class="text-xs text-slate-500 mt-0.5">${dayObj.item}</p>
+                </div>
+                <div class="md:hidden">
+                  <span id="sdiff-mob-${dayObj.id}" class="${diffClass}">${diffText}</span>
+                </div>
+              </div>
+
+              <div class="md:col-span-6 space-y-2">
+                <div class="flex items-center gap-2">
+                  <input
+                    type="text"
+                    data-day="${dayObj.id}"
+                    value="${escapeHtml(entry.actualNote || '')}"
+                    placeholder="Order note (e.g., Tea + Roll)"
+                    class="snack-note flex-1 min-w-0 bg-white border border-slate-300 focus:border-indigo-500 rounded-xl px-3 py-2 text-xs sm:text-sm outline-none"
+                  />
+                  <div class="relative w-24 shrink-0">
+                    <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">₹</span>
+                    <input
+                      type="number"
+                      inputmode="numeric"
+                      min="0"
+                      data-day="${dayObj.id}"
+                      value="${hasCost ? actualVal : ''}"
+                      placeholder="0"
+                      class="snack-cost w-full bg-white border border-slate-300 focus:border-indigo-500 rounded-xl pl-7 pr-2.5 py-2 text-xs sm:text-sm font-bold text-right outline-none"
+                    />
+                  </div>
+                </div>
+                <div class="flex flex-wrap gap-1.5">${presetsHtml}</div>
+              </div>
+
+              <div class="hidden md:flex md:col-span-2 justify-end">
+                <span id="sdiff-desk-${dayObj.id}" class="${diffClass}">${diffText}</span>
+              </div>
+            </div>
+          `;
+          listEl.appendChild(row);
+        });
+
+        updateSnacksSummaryOnly();
+      }
+
+      function updateSnacksSummaryOnly() {
+        const m = computeMetrics();
+        const scaledDays = getScaledDailyPlans();
+        const weekData = state.snacks[state.activeWeek] || {};
+
+        let weekActual = 0;
+        let loggedPlanSum = 0;
+
+        scaledDays.forEach(dayObj => {
+          const entry = weekData[dayObj.id];
+          const hasCost = entry && entry.actualCost !== '' && entry.actualCost !== null && !isNaN(Number(entry.actualCost));
+          let diffText = '—';
+          let diffClass = 'inline-flex items-center justify-center min-w-[56px] px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-400';
+
+          if (hasCost) {
+            const c = Math.max(0, Number(entry.actualCost));
+            weekActual += c;
+            loggedPlanSum += dayObj.planCost;
+            const d = dayObj.planCost - c;
+            diffText = formatSigned(d);
+            if (d > 0) diffClass = 'inline-flex items-center justify-center min-w-[56px] px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200';
+            else if (d < 0) diffClass = 'inline-flex items-center justify-center min-w-[56px] px-2.5 py-1 rounded-lg text-xs font-bold bg-rose-100 text-rose-800 border border-rose-200';
+            else diffClass = 'inline-flex items-center justify-center min-w-[56px] px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-100 text-indigo-800';
+          }
+
+          const mobEl = document.getElementById(`sdiff-mob-${dayObj.id}`);
+          const deskEl = document.getElementById(`sdiff-desk-${dayObj.id}`);
+          if (mobEl) { mobEl.textContent = diffText; mobEl.className = diffClass; }
+          if (deskEl) { deskEl.textContent = diffText; deskEl.className = diffClass; }
+        });
+
+        const weekLeft = m.snacksWeeklyCap - weekActual;
+        const netDiff = loggedPlanSum - weekActual;
+        const pct = m.snacksWeeklyCap > 0 ? Math.min(100, Math.round((weekActual / m.snacksWeeklyCap) * 100)) : 0;
+
+        document.getElementById('snackWeekSpent').textContent = `₹${weekActual}`;
+        const leftEl = document.getElementById('snackWeekLeft');
+        leftEl.textContent = weekLeft < 0 ? `-₹${Math.abs(weekLeft)}` : `₹${weekLeft}`;
+        leftEl.className = weekLeft < 0 ? 'text-lg font-extrabold text-rose-600 mt-0.5' : 'text-lg font-extrabold text-teal-700 mt-0.5';
+
+        document.getElementById('snackWeekDiffLabel').textContent = `vs Plan: ${formatSigned(netDiff)}`;
+        document.getElementById('snackMonthSpent').textContent = `₹${m.snacksMonthSpent}`;
+        document.getElementById('snackWeekPct').textContent = `${pct}%`;
+
+        const bar = document.getElementById('snackWeekBar');
+        bar.style.width = `${pct}%`;
+        const pill = document.getElementById('snackStatusPill');
+
+        if (weekLeft < 0) {
+          bar.className = 'h-full bg-rose-500 rounded-full transition-all duration-300';
+          pill.textContent = 'OVER WEEKLY CAP';
+          pill.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800';
+        } else {
+          bar.className = 'h-full btn-primary-gradient rounded-full transition-all duration-300';
+          pill.textContent = 'ON TRACK';
+          pill.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-teal-100 text-teal-800';
+        }
+
+        document.getElementById('snackFooterActual').textContent = `₹${weekActual}`;
+        document.getElementById('snackFooterNetDiff').textContent = formatSigned(netDiff);
+      }
+
+      // =======================================================================
+      // RENDER TAB 3: ESSENTIALS & PRINTOUTS
+      // =======================================================================
+      function renderEssentialsAndPrintouts() {
+        const m = computeMetrics();
+
+        // Fixed Essentials Labels & Buttons
+        document.getElementById('essHaircutPlanLabel').textContent = `₹${m.haircutCap}`;
+        document.getElementById('essTravelPlanLabel').textContent = `₹${m.travelCap}`;
+        document.getElementById('essHaircutQuickBtn').textContent = `Log ₹${m.haircutCap}`;
+        document.getElementById('essTravelQuickBtn').textContent = `Log ₹${m.travelCap}`;
+
+        const essTotalSpent = m.haircutSpent + m.travelSpent;
+        const essTotalPlan = m.haircutCap + m.travelCap;
+        document.getElementById('essTotalBadge').textContent = `₹${essTotalSpent} / ₹${essTotalPlan}`;
+
+        const syncEssItem = (key, planVal, doneId, inputId, badgeId) => {
+          const item = state.essentials[key];
+          document.getElementById(doneId).checked = Boolean(item.done);
+          const inp = document.getElementById(inputId);
+          if (document.activeElement !== inp) {
+            inp.value = item.actual !== '' ? item.actual : '';
+          }
+          const badge = document.getElementById(badgeId);
+          if (item.actual === '' || isNaN(Number(item.actual))) {
+            badge.textContent = 'Pending';
+            badge.className = 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-200/70 text-slate-600';
+          } else {
+            const diff = planVal - Number(item.actual);
+            badge.textContent = diff === 0 ? 'Exact ₹0' : formatSigned(diff);
+            badge.className = diff < 0
+              ? 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-rose-100 text-rose-800'
+              : 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-100 text-emerald-800';
+          }
+        };
+
+        syncEssItem('haircut', m.haircutCap, 'essHaircutDone', 'essHaircutInput', 'essHaircutDiffBadge');
+        syncEssItem('travel', m.travelCap, 'essTravelDone', 'essTravelInput', 'essTravelDiffBadge');
+
+        // Printouts & Lab Files
+        document.getElementById('printCapSubtitle').textContent = `Monthly cap: ₹${m.printoutsCap} (+₹${m.examBufferMonthly} Exam Cash Buffer during finals)`;
+        document.getElementById('examToggleAmtLabel').textContent = `₹${m.examBufferMonthly}`;
+        document.getElementById('examBufferToggle').checked = Boolean(state.useExamBuffer);
+
+        const activePrintCap = state.useExamBuffer ? (m.printoutsCap + m.examBufferMonthly) : m.printoutsCap;
+        const printLeft = activePrintCap - m.printoutsSpent;
+        const printPct = activePrintCap > 0 ? Math.min(100, Math.round((m.printoutsSpent / activePrintCap) * 100)) : 0;
+
+        document.getElementById('printUsageLabel').textContent = `Spent: ₹${m.printoutsSpent} / ₹${activePrintCap}`;
+        document.getElementById('printUsagePct').textContent = `${printPct}%`;
+        const pBar = document.getElementById('printUsageBar');
+        pBar.style.width = `${printPct}%`;
+        pBar.className = printLeft < 0
+          ? 'h-full bg-rose-500 rounded-full transition-all duration-300'
+          : 'h-full btn-primary-gradient rounded-full transition-all duration-300';
+
+        const pPill = document.getElementById('printRemainingPill');
+        if (printLeft >= 0) {
+          pPill.textContent = `₹${printLeft} Left`;
+          pPill.className = 'px-3 py-1 rounded-full text-xs font-bold bg-teal-100 text-teal-800';
+        } else {
+          pPill.textContent = `₹${Math.abs(printLeft)} Over`;
+          pPill.className = 'px-3 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800';
+        }
+
+        const listEl = document.getElementById('printEntriesList');
+        const items = state.printouts || [];
+        if (items.length === 0) {
+          listEl.innerHTML = `<div class="p-5 text-center text-xs text-slate-500">No printouts or lab files logged yet this month.</div>`;
+        } else {
+          listEl.innerHTML = items.map(item => `
+            <div class="px-4 py-3 flex items-center justify-between gap-3 hover:bg-slate-50">
+              <div class="min-w-0">
+                <p class="text-xs sm:text-sm font-bold text-slate-900 truncate">${escapeHtml(item.description)}</p>
+                <p class="text-[11px] text-slate-500">${escapeHtml(item.date || '')}</p>
+              </div>
+              <div class="flex items-center gap-3 shrink-0">
+                <span class="text-sm font-extrabold text-indigo-700">₹${item.amount}</span>
+                <button type="button" data-id="${item.id}" class="del-print-btn p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50">✕</button>
+              </div>
+            </div>
+          `).join('');
+        }
+      }
+
+      // =======================================================================
+      // RENDER TAB 4: RESERVES & PROJECTION
+      // =======================================================================
+      function renderReservesView() {
+        const m = computeMetrics();
+        const months = Math.max(1, Number(state.reserves.monthsCompleted) || 1);
+        const monthlyExtraSave = m.emergencyMonthly + m.examBufferMonthly;
+
+        document.getElementById('resLayer1Amt').textContent = `₹${m.bankMin}`;
+        const l1Badge = document.getElementById('resLayer1Badge');
+        if (m.remainingBalance >= m.bankMin) {
+          l1Badge.textContent = 'SAFE';
+          l1Badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800';
+        } else {
+          l1Badge.textContent = 'BREACHED';
+          l1Badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800';
+        }
+
+        document.getElementById('resLayer2Rate').textContent = `+₹${m.emergencyMonthly}/mo`;
+        document.getElementById('resLayer2Amt').textContent = `₹${m.emergencyMonthly * months}`;
+
+        document.getElementById('resLayer3Rate').textContent = `+₹${m.examBufferMonthly}/mo`;
+        document.getElementById('resLayer3Amt').textContent = `₹${m.examBufferMonthly * months}`;
+
+        document.getElementById('resMonthlyComboSub').textContent = `Saving ₹${monthlyExtraSave}/month on top of your ₹${m.bankMin} minimum balance`;
+        document.getElementById('savedMonthsLabel').textContent = `${months} ${months === 1 ? 'Month' : 'Months'}`;
+
+        const projFloor = m.bankMin + m.emergencyMonthly * months;
+        const projCash = m.examBufferMonthly * months;
+        document.getElementById('projBankFloor').textContent = `₹${projFloor.toLocaleString('en-IN')}`;
+        document.getElementById('projExamCash').textContent = `₹${projCash.toLocaleString('en-IN')}`;
+        document.getElementById('projTotalReserve').textContent = `₹${(projFloor + projCash).toLocaleString('en-IN')}`;
+      }
+
+      // Master UI Refresh
+      function refreshApp() {
+        renderNavigation();
+        renderProfileUI();
+        renderDashboard();
+        renderSnacksView();
+        renderEssentialsAndPrintouts();
+        renderReservesView();
+      }
+
+      // =======================================================================
+      // EVENT BINDINGS
+      // =======================================================================
+      function bindEvents() {
+        // Navigation triggers (bottom bar + dashboard quick cards + header pill)
+        document.querySelectorAll('.bottom-nav-btn, .nav-trigger').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const targetView = btn.dataset.nav;
+            if (!targetView) return;
+            state.activeView = targetView;
+            saveState(false);
+            renderNavigation();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          });
+        });
+
+        // Snacks: Week Tabs
+        document.querySelectorAll('.week-tab').forEach(tab => {
+          tab.addEventListener('click', () => {
+            state.activeWeek = Number(tab.dataset.week);
+            document.getElementById('clearWeekConfirmBar').classList.add('hidden');
+            saveState(false);
+            renderSnacksView();
+          });
+        });
+
+        // Snacks: Clear Week Confirmation
+        const clearWeekBar = document.getElementById('clearWeekConfirmBar');
+        document.getElementById('clearWeekBtn').addEventListener('click', () => {
+          document.getElementById('clearWeekLabel').textContent = `Week ${state.activeWeek}`;
+          clearWeekBar.classList.remove('hidden');
+        });
+        document.getElementById('cancelClearWeekBtn').addEventListener('click', () => {
+          clearWeekBar.classList.add('hidden');
+        });
+        document.getElementById('confirmClearWeekBtn').addEventListener('click', () => {
+          state.snacks[state.activeWeek] = {};
+          clearWeekBar.classList.add('hidden');
+          saveState(true);
+          renderSnacksView();
+          renderDashboard();
+        });
+
+        // Snacks: Inputs & One-Tap Presets
+        const snacksList = document.getElementById('snackDaysList');
+        snacksList.addEventListener('input', e => {
+          const dayId = e.target.dataset.day;
+          if (!dayId) return;
+          const weekData = state.snacks[state.activeWeek];
+          const curr = weekData[dayId] || { actualCost: '', actualNote: '' };
+
+          if (e.target.classList.contains('snack-cost')) {
+            const val = e.target.value === '' ? '' : Math.max(0, Math.floor(Number(e.target.value)));
+            weekData[dayId] = { ...curr, actualCost: val };
+          } else if (e.target.classList.contains('snack-note')) {
+            weekData[dayId] = { ...curr, actualNote: e.target.value };
+          }
+          saveState(true);
+          updateSnacksSummaryOnly();
+          renderDashboard();
+        });
+
+        snacksList.addEventListener('click', e => {
+          const btn = e.target.closest('.snack-preset');
+          if (!btn) return;
+          const dayId = btn.dataset.day;
+          state.snacks[state.activeWeek][dayId] = {
+            actualCost: Number(btn.dataset.cost),
+            actualNote: btn.dataset.note
+          };
+          saveState(true);
+          renderSnacksView();
+          renderDashboard();
+        });
+
+        // Essentials: Haircut & Travel
+        ['haircut', 'travel'].forEach(key => {
+          const doneId = key === 'haircut' ? 'essHaircutDone' : 'essTravelDone';
+          const inputId = key === 'haircut' ? 'essHaircutInput' : 'essTravelInput';
+          const quickId = key === 'haircut' ? 'essHaircutQuickBtn' : 'essTravelQuickBtn';
+
+          document.getElementById(doneId).addEventListener('change', e => {
+            state.essentials[key].done = e.target.checked;
+            if (e.target.checked && state.essentials[key].actual === '') {
+              state.essentials[key].actual = Number(state.budget[key]) || 0;
+            }
+            saveState(true);
+            renderEssentialsAndPrintouts();
+            renderDashboard();
+          });
+
+          document.getElementById(inputId).addEventListener('input', e => {
+            const val = e.target.value === '' ? '' : Math.max(0, Math.floor(Number(e.target.value)));
+            state.essentials[key].actual = val;
+            if (val !== '' && val > 0) state.essentials[key].done = true;
+            saveState(true);
+            renderEssentialsAndPrintouts();
+            renderDashboard();
+          });
+
+          document.getElementById(quickId).addEventListener('click', () => {
+            state.essentials[key] = { done: true, actual: Number(state.budget[key]) || 0 };
+            saveState(true);
+            renderEssentialsAndPrintouts();
+            renderDashboard();
+          });
+        });
+
+        // Printouts: Date default, Exam toggle, Form, Chips, Delete
+        document.getElementById('printDateField').value = getTodayISO();
+
+        document.getElementById('examBufferToggle').addEventListener('change', e => {
+          state.useExamBuffer = e.target.checked;
+          saveState(true);
+          renderEssentialsAndPrintouts();
+        });
+
+        document.querySelectorAll('.print-chip').forEach(chip => {
+          chip.addEventListener('click', () => {
+            document.getElementById('printDescField').value = chip.dataset.desc;
+            document.getElementById('printAmtField').value = chip.dataset.amt;
+          });
+        });
+
+        document.getElementById('addPrintForm').addEventListener('submit', e => {
+          e.preventDefault();
+          const date = document.getElementById('printDateField').value || getTodayISO();
+          const description = document.getElementById('printDescField').value.trim();
+          const amount = Math.max(1, Math.floor(Number(document.getElementById('printAmtField').value)));
+          if (!description || isNaN(amount)) return;
+
+          state.printouts.unshift({ id: String(Date.now()), date, description, amount });
+          document.getElementById('printDescField').value = '';
+          document.getElementById('printAmtField').value = '';
+          saveState(true);
+          renderEssentialsAndPrintouts();
+          renderDashboard();
+        });
+
+        document.getElementById('printEntriesList').addEventListener('click', e => {
+          const btn = e.target.closest('.del-print-btn');
+          if (!btn) return;
+          state.printouts = state.printouts.filter(item => item.id !== btn.dataset.id);
+          saveState(true);
+          renderEssentialsAndPrintouts();
+          renderDashboard();
+        });
+
+        // Reserves: Saved Months Counter
+        document.getElementById('decSavedMonthsBtn').addEventListener('click', () => {
+          state.reserves.monthsCompleted = Math.max(1, (state.reserves.monthsCompleted || 1) - 1);
+          saveState(true);
+          renderReservesView();
+        });
+        document.getElementById('incSavedMonthsBtn').addEventListener('click', () => {
+          state.reserves.monthsCompleted = Math.min(60, (state.reserves.monthsCompleted || 1) + 1);
+          saveState(true);
+          renderReservesView();
+        });
+
+        // Reserves: JSON Export, CSV Export, JSON Import, Reset Month
+        const showBackupMsg = (msg) => {
+          const box = document.getElementById('backupFeedbackMsg');
+          box.textContent = msg;
+          box.classList.remove('hidden');
+          setTimeout(() => box.classList.add('hidden'), 4000);
+        };
+
+        document.getElementById('exportJsonBtn').addEventListener('click', () => {
+          const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `hostel_pocket_backup_${getTodayISO()}.json`;
+          a.click();
+          URL.revokeObjectURL(url);
+          showBackupMsg('Backup JSON downloaded to your device.');
+        });
+
+        document.getElementById('exportCsvBtn').addEventListener('click', () => {
+          const m = computeMetrics();
+          const rows = [
+            ['Profile Name', state.profile.name],
+            ['Hostel', state.profile.hostel],
+            ['Phone', state.profile.phone],
+            ['Date Exported', getTodayISO()],
+            [],
+            ['Category', 'Planned Limit (INR)', 'Actual Spent (INR)', 'Difference (INR)'],
+            ['Evening Tea & Snacks', m.snacksMonthlyCap, m.snacksMonthSpent, m.snacksMonthlyCap - m.snacksMonthSpent],
+            ['Printouts & Lab Files', m.printoutsCap, m.printoutsSpent, m.printoutsCap - m.printoutsSpent],
+            ['Haircut & Grooming', m.haircutCap, m.haircutSpent, m.haircutCap - m.haircutSpent],
+            ['Travel to Hometown', m.travelCap, m.travelSpent, m.travelCap - m.travelSpent],
+            ['TOTAL EXPENSES', m.plannedExpenseTotal, m.totalSpent, m.plannedExpenseTotal - m.totalSpent],
+            [],
+            ['Pocket Money', m.pocketMoney],
+            ['Remaining Balance', m.remainingBalance],
+            ['Protected Reserve Goal', m.protectedReserveGoal]
+          ];
+          const csvContent = rows.map(r => r.map(cell => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+          const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `hostel_expense_report_${getTodayISO()}.csv`;
+          a.click();
+          URL.revokeObjectURL(url);
+          showBackupMsg('CSV expense report downloaded.');
+        });
+
+        document.getElementById('importJsonInput').addEventListener('change', e => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            try {
+              const imported = JSON.parse(ev.target.result);
+              if (imported && imported.budget && imported.profile) {
+                state = { ...getDefaultState(), ...imported };
+                saveState(true);
+                refreshApp();
+                showBackupMsg('Backup restored successfully!');
+              } else {
+                showBackupMsg('Invalid backup file format.');
+              }
+            } catch {
+              showBackupMsg('Could not read backup JSON file.');
+            }
+          };
+          reader.readAsText(file);
+          e.target.value = '';
+        });
+
+        // Reset Month Flow
+        const newMonthBar = document.getElementById('newMonthConfirmBar');
+        document.getElementById('openNewMonthBtn').addEventListener('click', () => {
+          newMonthBar.classList.remove('hidden');
+        });
+        document.getElementById('cancelNewMonthBtn').addEventListener('click', () => {
+          newMonthBar.classList.add('hidden');
+        });
+        const executeMonthReset = (incrementSavedMonths) => {
+          state.snacks = { 1: {}, 2: {}, 3: {}, 4: {} };
+          state.printouts = [];
+          state.useExamBuffer = false;
+          state.essentials = {
+            haircut: { done: false, actual: '' },
+            travel: { done: false, actual: '' }
+          };
+          if (incrementSavedMonths) {
+            state.reserves.monthsCompleted = (state.reserves.monthsCompleted || 1) + 1;
+          }
+          newMonthBar.classList.add('hidden');
+          saveState(true);
+          refreshApp();
+          showBackupMsg(incrementSavedMonths ? 'New month started & +1 saved month added!' : 'Monthly expense logs cleared.');
+        };
+        document.getElementById('confirmNewMonthKeepBtn').addEventListener('click', () => executeMonthReset(false));
+        document.getElementById('confirmNewMonthAdvanceBtn').addEventListener('click', () => executeMonthReset(true));
+
+        // Profile Form Submission
+        document.getElementById('profileDetailsForm').addEventListener('submit', e => {
+          e.preventDefault();
+          state.profile = {
+            name: document.getElementById('profName').value.trim() || 'Student',
+            hostel: document.getElementById('profHostel').value.trim(),
+            age: document.getElementById('profAge').value.trim(),
+            gender: document.getElementById('profGender').value,
+            dob: document.getElementById('profDob').value,
+            phone: document.getElementById('profPhone').value.trim()
+          };
+          saveState(true);
+          renderProfileUI();
+        });
+
+        // Editable Budget Configuration Live Preview & Save
+        document.querySelectorAll('.cfg-live-input').forEach(inp => {
+          inp.addEventListener('input', updateBudgetConfigPreview);
+        });
+
+        document.getElementById('budgetConfigForm').addEventListener('submit', e => {
+          e.preventDefault();
+          state.budget = {
+            pocketMoney: Math.max(0, Math.floor(Number(document.getElementById('cfgPocketMoney').value) || 0)),
+            bankMin: Math.max(0, Math.floor(Number(document.getElementById('cfgBankMin').value) || 0)),
+            haircut: Math.max(0, Math.floor(Number(document.getElementById('cfgHaircut').value) || 0)),
+            travel: Math.max(0, Math.floor(Number(document.getElementById('cfgTravel').value) || 0)),
+            snacksMonthly: Math.max(0, Math.floor(Number(document.getElementById('cfgSnacksMonthly').value) || 0)),
+            printoutsMonthly: Math.max(0, Math.floor(Number(document.getElementById('cfgPrintoutsMonthly').value) || 0)),
+            emergencyMonthly: Math.max(0, Math.floor(Number(document.getElementById('cfgEmergencyMonthly').value) || 0)),
+            examBufferMonthly: Math.max(0, Math.floor(Number(document.getElementById('cfgExamBufferMonthly').value) || 0))
+          };
+          saveState(true);
+          refreshApp();
+        });
+
+        document.getElementById('restoreDefaultBudgetBtn').addEventListener('click', () => {
+          state.budget = getDefaultState().budget;
+          saveState(true);
+          refreshApp();
+        });
+      }
+
+      // Boot App
+      window.addEventListener('DOMContentLoaded', () => {
+        setupPWA();
+        loadState();
+        bindEvents();
+        refreshApp();
+      });
+    })();
+  </script>
+</body>
+</html>
